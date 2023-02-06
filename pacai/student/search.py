@@ -11,15 +11,37 @@ def depthFirstSearch(problem):
 
     To get started, you might want to try some of these simple commands to
     understand the search problem that is being passed in:
-    ```
-    print("Start: %s" % (str(problem.startingState())))
-    print("Is the start a goal?: %s" % (problem.isGoal(problem.startingState())))
-    print("Start's successors: %s" % (problem.successorStates(problem.startingState())))
-    ```
     """
 
+    # print("Start: %s" % (str(problem.startingState())))
+    # print("Is the start a goal?: %s" % (problem.isGoal(problem.startingState())))
+    # print("Start's successors: %s" % (problem.successorStates(problem.startingState())))
+
     # *** Your Code Here ***
-    raise NotImplementedError()
+    from pacai.util import stack
+
+    s = stack.Stack()
+    actions = []
+    visited = []
+
+    s.push((problem.startingState(), [], 1))
+
+    while(len(s) != 0):
+        (state, action, _) = s.pop()
+        actions = action
+        if(problem.isGoal(state)):
+            return actions
+
+        if(state not in visited):
+            visited.append(state)
+
+            successorStates = problem.successorStates(state)
+            for n in successorStates:
+                (loc, action, _) = n
+                if(loc not in visited):
+                    s.push((loc, actions + [action], 1))
+
+    return actions
 
 def breadthFirstSearch(problem):
     """
@@ -27,7 +49,28 @@ def breadthFirstSearch(problem):
     """
 
     # *** Your Code Here ***
-    raise NotImplementedError()
+    from pacai.util import queue
+
+    q = queue.Queue()
+    actions = []
+    visited = []
+
+    q.push((problem.startingState(), [], 1))
+
+    while(len(q) != 0):
+        (state, action, _) = q.pop()
+        actions = action
+        if(problem.isGoal(state)):
+            return actions
+
+        if(state not in visited):
+            visited.append(state)
+
+            successorStates = problem.successorStates(state)
+            for n in successorStates:
+                (loc, action, _) = n
+                if(loc not in visited):
+                    q.push((loc, actions + [action], 1))
 
 def uniformCostSearch(problem):
     """
@@ -35,7 +78,32 @@ def uniformCostSearch(problem):
     """
 
     # *** Your Code Here ***
-    raise NotImplementedError()
+    from pacai.util import priorityQueue
+
+    pq = priorityQueue.PriorityQueue()
+    actions = []
+    visited = []
+
+    pq.push((problem.startingState(), [], 1), 1)
+
+    while(len(pq) != 0):
+        (state, action, _) = pq.pop()
+        actions = action
+        if(problem.isGoal(state)):
+            return actions
+
+        if(state not in visited):
+            visited.append(state)
+
+            successorStates = problem.successorStates(state)
+
+            for n in successorStates:
+                (loc, action, _) = n
+                cost = problem.actionsCost(actions + [action])
+                if(loc not in visited):
+                    pq.push((loc, actions + [action], 1), cost)
+
+    return actions
 
 def aStarSearch(problem, heuristic):
     """
@@ -43,4 +111,30 @@ def aStarSearch(problem, heuristic):
     """
 
     # *** Your Code Here ***
-    raise NotImplementedError()
+    from pacai.util import priorityQueue
+
+    pq = priorityQueue.PriorityQueue()
+    actions = []
+    visited = []
+
+    pq.push((problem.startingState(), [], 1), 1)
+
+    while(len(pq) != 0):
+        (state, action, _) = pq.pop()
+        actions = action
+        if(problem.isGoal(state)):
+            return actions
+
+        if(state not in visited):
+            visited.append(state)
+
+            successorStates = problem.successorStates(state)
+
+            for n in successorStates:
+                (loc, action, _) = n
+                cost = problem.actionsCost(actions + [action])
+                h = heuristic(loc, problem)
+                if(loc not in visited):
+                    pq.push((loc, actions + [action], 1), cost + h)
+
+    return actions

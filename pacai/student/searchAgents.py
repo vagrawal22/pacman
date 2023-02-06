@@ -8,11 +8,13 @@ Good luck and happy searching!
 import logging
 
 from pacai.core.actions import Actions
-from pacai.core.search import heuristic
+from pacai.core.directions import Directions
+from pacai.core.distance import manhattan, maze
 from pacai.core.search.position import PositionSearchProblem
 from pacai.core.search.problem import SearchProblem
 from pacai.agents.base import BaseAgent
 from pacai.agents.search.base import SearchAgent
+from pacai.student.search import breadthFirstSearch
 
 class CornersProblem(SearchProblem):
     """
@@ -64,7 +66,50 @@ class CornersProblem(SearchProblem):
                 logging.warning('Warning: no food in corner ' + str(corner))
 
         # *** Your Code Here ***
-        raise NotImplementedError()
+    def startingState(self):
+        cornersSeen = []
+        return (self.startingPosition, cornersSeen)
+
+    def isGoal(self, state):
+        (pos, cornersSeen) = state
+        numCornersSeen = len(cornersSeen)
+
+        self._visitedLocations.add(pos)
+        self._visitHistory.append(pos)
+
+        if(pos in self.corners):
+            if(pos not in cornersSeen):
+                numCornersSeen += 1
+            return numCornersSeen == len(self.corners)
+
+        return False
+
+    def successorStates(self, state):
+        successors = []
+
+        for action in Directions.CARDINAL:
+            (pos, cornersSeen) = state
+            (x, y) = pos
+            dx, dy = Actions.directionToVector(action)
+            nextx, nexty = int(x + dx), int(y + dy)
+            hitsWall = self.walls[nextx][nexty]
+
+            if (not hitsWall):
+                nextPos = (nextx, nexty)
+                if (nextPos in self.corners):
+                    newCornerSeen = cornersSeen.copy()
+                    if (nextPos not in cornersSeen):
+                        newCornerSeen.append(nextPos)
+                        successors.append(((nextPos, newCornerSeen), action, 1))
+                        continue
+                successors.append(((nextPos, cornersSeen), action, 1))
+
+        self._numExpanded += 1
+        if (pos not in self._visitedLocations):
+            self._visitedLocations.add(pos)
+            self._visitHistory.append(pos)
+
+        return successors
 
     def actionsCost(self, actions):
         """
@@ -100,7 +145,24 @@ def cornersHeuristic(state, problem):
     # walls = problem.walls  # These are the walls of the maze, as a Grid.
 
     # *** Your Code Here ***
-    return heuristic.null(state, problem)  # Default to trivial solution
+    corners = problem.corners
+    pos, cornersSeen = state
+
+    unvisitedCorners = [c for c in corners if c not in cornersSeen]
+    h = [(c, manhattan(pos, c)) for c in unvisitedCorners]
+    h.sort(key=lambda h: h[1])
+
+    admissibleHeuristic = 0
+
+    while(len(unvisitedCorners)):
+        c, dist = h[0]
+        admissibleHeuristic += dist
+        unvisitedCorners.remove(c)
+        newPos = c
+        h = [(corners, manhattan(newPos, corners)) for corners in unvisitedCorners]
+        h.sort(key=lambda h: h[1])
+
+    return admissibleHeuristic
 
 def foodHeuristic(state, problem):
     """
@@ -134,7 +196,24 @@ def foodHeuristic(state, problem):
     position, foodGrid = state
 
     # *** Your Code Here ***
-    return heuristic.null(state, problem)  # Default to the null heuristic.
+    food = foodGrid.asList()
+
+    h = [(f, maze(position, f, problem.startingGameState)) for f in food]
+    h.sort(key=lambda h: h[1])
+
+    if(len(h) == 0):
+        return 0
+    elif(len(h) == 1):
+        _, dist = h[-1]
+        return dist
+
+    foodLoc1, _ = h[0]
+    foodLoc2, _ = h[-1]
+
+    x = maze(position, foodLoc1, problem.startingGameState)
+    y = maze(foodLoc1, foodLoc2, problem.startingGameState)
+
+    return (x + y)
 
 class ClosestDotSearchAgent(SearchAgent):
     """
@@ -176,7 +255,8 @@ class ClosestDotSearchAgent(SearchAgent):
         # problem = AnyFoodSearchProblem(gameState)
 
         # *** Your Code Here ***
-        raise NotImplementedError()
+        problem = AnyFoodSearchProblem(gameState)
+        return breadthFirstSearch(problem)
 
 class AnyFoodSearchProblem(PositionSearchProblem):
     """
@@ -204,6 +284,12 @@ class AnyFoodSearchProblem(PositionSearchProblem):
 
         # Store the food for later reference.
         self.food = gameState.getFood()
+
+    def isGoal(self, state):
+        foodList = self.food.asList()
+        if state in foodList:
+            return True
+        return False
 
 class ApproximateSearchAgent(BaseAgent):
     """
